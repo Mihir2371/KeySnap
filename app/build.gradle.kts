@@ -65,7 +65,9 @@ val edition: String = providers.gradleProperty("keysnap.edition").orNull
     ?.let { file -> Properties().apply { file.inputStream().use(::load) }.getProperty("keysnap.edition") }
   ?: "oss"
 require(edition == "pro" || edition == "oss") { "keysnap.edition must be pro or oss, was '$edition'" }
-val proEdition = edition == "pro"
+// This fork is a self-contained free build. Never resolve or compile the private Pro checkout.
+val proEdition = false
+if (edition != "oss") logger.lifecycle("KeySnap Pro edition is not part of this fork; building the free OSS source set.")
 // The Smart model's two packs (pro/docs/ai-smart-packs.md) are bundled only with -Pkeysnap.aiSmart=true.
 val aiPacks = listOf(":ai_model") +
   if (providers.gradleProperty("keysnap.aiSmart").orNull == "true") listOf(":ai_smart_1", ":ai_smart_2") else emptyList()
