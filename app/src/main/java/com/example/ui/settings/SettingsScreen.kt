@@ -129,6 +129,7 @@ import com.example.data.LiveKeyEvent
 import com.example.data.SensitiveAppsRepository
 import com.example.data.TriggerTimingSpecs
 import com.example.capsule.CapsuleHooks
+import com.example.mode.ModeHooks
 import com.example.ai.AiHooks
 import com.example.ui.components.proBadgeLabel
 import com.example.service.adb.secureSettingsCommand
@@ -317,6 +318,8 @@ fun SettingsScreen(
                     SettingsDivider()
                     AiHooks.ModelSettings(onOpenAiModels)
                 }
+                ModeHooks.Manager()
+                SettingsDivider()
                 if (CapsuleHooks.AVAILABLE) {
                     SettingsDivider()
                     Box(Modifier.testTag("key_capsule")) {
@@ -325,7 +328,6 @@ fun SettingsScreen(
                             subtitle = "${stringResource(if (capsuleEnabled) R.string.scripts_toggle_state_on else R.string.home_status_off)} · ${stringResource(R.string.settings_experimental)}",
                             icon = Icons.Outlined.SmartButton,
                             testTag = "open_key_capsule",
-                            badge = proBadgeLabel(),
                             onClick = onOpenKeyCapsule,
                         )
                     }

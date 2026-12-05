@@ -181,7 +181,7 @@ fun MainScreen(viewModel: MainViewModel) {
     val isPro by viewModel.isPro.collectAsState()
     val showModesExplainer by viewModel.showModesExplainer.collectAsState()
     LaunchedEffect(isPro) { if (isPro) viewModel.dismissModesExplainer() }
-    LaunchedEffect(isPro) { if (!isPro) capsuleEditorOpen = false else capsuleIntroOpen = false }
+    LaunchedEffect(isPro) { if (isPro) viewModel.dismissModesExplainer() }
     LaunchedEffect(Unit) {
         viewModel.openProPurchase.collect {
             (context as? Activity)?.let(viewModel::purchasePro)
@@ -492,7 +492,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     targetSection = settingsSection,
                     onSectionShown = { settingsSection = null },
                     onOpenKeyCapsule = {
-                        if (isPro) capsuleEditorOpen = true else capsuleIntroOpen = true
+                        capsuleEditorOpen = true
                     },
                     onOpenWhatsNew = { viewModel.openWhatsNew() },
                     savedKeys = savedKeys,
@@ -962,7 +962,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     // Same pane change as the Pro editor below, so the free preview never cuts in.
     AnimatedVisibility(
-        visible = capsuleIntroOpen && !isPro,
+        visible = capsuleIntroOpen,
         modifier = Modifier.fillMaxSize(),
         enter = fadeIn(tween(200, delayMillis = 90)) +
             slideInVertically(tween(260, delayMillis = 90)) { height -> height / 12 },
@@ -983,7 +983,7 @@ fun MainScreen(viewModel: MainViewModel) {
     }
     // Same pane change as ScriptEditorScreen: the editor fades and rises a twelfth; leaving fades.
     AnimatedVisibility(
-        visible = capsuleEditorOpen && isPro,
+        visible = capsuleEditorOpen,
         modifier = Modifier.fillMaxSize(),
         enter = fadeIn(tween(200, delayMillis = 90)) +
             slideInVertically(tween(260, delayMillis = 90)) { height -> height / 12 },

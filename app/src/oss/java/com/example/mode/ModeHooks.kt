@@ -85,6 +85,42 @@ object ModeHooks {
     fun triggerFeedbackPause(actions:List<ScriptAction>,durationMs:Long)=0L
     fun showToast(context:Context,mode:Int)=Unit
     @Composable fun shortcutList(scripts:List<ShortcutScript>,isPro:Boolean,onUpsell:()->Unit,onUpdateScripts:(List<ShortcutScript>)->Unit,onDeleteScript:(String)->Unit,onNewScriptId:()->String,savedKeys:List<PhysicalKeyOption>,isRecordingKey:Boolean,onStartRecording:()->Unit,onCancelRecording:()->Unit,hapticDurationMs:Long,vibrateOnTrigger:Boolean):List<ShortcutScript> = scripts
+    @Composable fun Manager() {
+        val context=androidx.compose.ui.platform.LocalContext.current
+        var refresh by remember { mutableIntStateOf(0) }
+        var creating by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf<String?>(null) }
+        var name by remember { mutableStateOf("") }
+        val list=modes(context)
+        val selected=activeMode(context)
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+            Text("Shortcut modes",style=MaterialTheme.typography.titleMedium)
+            Text(selected?.let { "Active: ${it.name}" } ?: "No active mode",style=MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick={setActive(context,null);refresh++}) { Text("Turn off") }
+                Button(onClick={creating=true;editing=null;name=""}) { Text("New mode") }
+            }
+            list.forEach { item ->
+                Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
+                    RadioButton(selected=selected?.id==item.id,onClick={setActive(context,item.id);refresh++})
+                    Text(item.name,Modifier.weight(1f))
+                    TextButton(onClick={editing=item.id;name=item.name}) { Text("Rename") }
+                    TextButton(onClick={delete(context,item.id);refresh++}) { Text("Delete") }
+                }
+            }
+        }
+        if(creating || editing!=null) AlertDialog(
+            onDismissRequest={creating=false;editing=null},
+            title={Text(if(creating) "Create mode" else "Rename mode")},
+            text={TextField(value=name,onValueChange={name=it},singleLine=true,label={Text("Mode name")})},
+            confirmButton={TextButton(onClick={
+                if(name.isNotBlank()) upsert(context,name,editing)
+                creating=false;editing=null;refresh++
+            }){Text("Save")}},
+            dismissButton={TextButton(onClick={creating=false;editing=null}){Text("Cancel")}}
+        )
+        refresh
+    }
     @Composable fun ModesExplainer(onUnlock:()->Unit,onDismiss:()->Unit)=Unit
     @Composable fun LockedCycleCount(scripts:List<ShortcutScript>)=Unit
     @Composable fun MoveToMode(script:ShortcutScript,scripts:List<ShortcutScript>,isPro:Boolean,onChange:(Int?)->Unit,onUpsell:()->Unit,onOpen:()->Unit,onUpdateScripts:(List<ShortcutScript>)->Unit,onNewScriptId:()->String) {
