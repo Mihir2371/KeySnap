@@ -46,6 +46,11 @@ object ModeHooks {
     fun modeForNewShortcut(shortcutsPageVisible:Boolean):Int?=null
     fun offerRecordedKeys(keyCodes:List<Int>)=false
     fun modeCount(value:String?):Int=(value?.toIntOrNull()?:3).coerceIn(2,9)
+    /** Reset the in-memory cache so tests and process-recreation paths reload persisted state. */
+    fun forgetState(context:Context) {
+        state.value=emptyList()
+        active.value=null
+    }
     fun ensureState(context:Context) {
         val p=context.applicationContext.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         if(state.value.isNotEmpty()) return
