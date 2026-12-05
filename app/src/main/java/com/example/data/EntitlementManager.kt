@@ -5,25 +5,22 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import io.github.nicholasarda.keysnap.BuildConfig
-
-/** Even a misconfigured constant cannot grant test access to the production package. */
-internal fun capsuleAcceptanceProEnabled(requested: Boolean, applicationId: String): Boolean =
-    requested && applicationId == "io.github.nicholasarda.keysnap.dev"
 
 /**
- * The single place that knows the free-tier script limit and Pro
- * status. Every other class asks this one whether a script can be active, instead of re-deriving
- * the rule.
+ * Entitlements for this community fork.
+ *
+ * There is no paid tier here: every feature shipped in this source tree is available without
+ * purchase, and shortcuts are not capped. Pro-only upstream implementations that are absent from
+ * this repository remain unavailable rather than being represented by non-functional stubs.
  */
 class EntitlementManager internal constructor(
-    private val prefs: SharedPreferences,
-    private val scriptRepository: ScriptRepository,
-    private val acceptancePro: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") prefs: SharedPreferences,
+    @Suppress("UNUSED_PARAMETER") scriptRepository: ScriptRepository,
+    @Suppress("UNUSED_PARAMETER") acceptancePro: Boolean = false,
 ) {
     companion object {
-        private const val KEY_IS_PRO = "is_pro"
-        const val FREE_SCRIPT_LIMIT = 3
+        // Kept as a compatibility constant for existing UI call sites; this fork has no limit.
+        const val FREE_SCRIPT_LIMIT = Int.MAX_VALUE
 
         @Volatile private var instance: EntitlementManager? = null
 
@@ -31,36 +28,22 @@ class EntitlementManager internal constructor(
             instance ?: EntitlementManager(
                 context.applicationContext.getSharedPreferences("arda_mapper_prefs", Context.MODE_PRIVATE),
                 ScriptRepository.getInstance(context),
-                capsuleAcceptanceProEnabled(BuildConfig.CAPSULE_ACCEPTANCE_PRO, BuildConfig.APPLICATION_ID),
             ).also { instance = it }
         }
     }
 
-    private val _isPro = MutableStateFlow(acceptancePro || prefs.getBoolean(KEY_IS_PRO, false))
+    private val _isPro = MutableStateFlow(true)
     val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
 
     val activeScriptLimit: Int
-        get() = if (_isPro.value) Int.MAX_VALUE else FREE_SCRIPT_LIMIT
+        get() = Int.MAX_VALUE
 
-    /** Whether one more script may be switched on without passing [activeScriptLimit]. */
-    fun mayEnableAnother(): Boolean =
-        _isPro.value || scriptRepository.scripts.value.count { it.enabled } < activeScriptLimit
+    /** There is no paid gate or active-shortcut cap in this fork. */
+    fun mayEnableAnother(): Boolean = true
 
-    fun setPro(pro: Boolean) {
-        _isPro.value = acceptancePro || pro
-        // Persist only actual ownership, so installing a regular build removes test access.
-        prefs.edit().putBoolean(KEY_IS_PRO, pro).apply()
-    }
+    /** Legacy billing callbacks cannot change access in the free-only fork. */
+    fun setPro(@Suppress("UNUSED_PARAMETER") pro: Boolean) = Unit
 
-    /**
-     * Pauses the newest scripts over the current limit, oldest-first kept. Called on app start,
-     * after every script list change and when Pro status changes.
-     */
-    fun enforceLimit() {
-        if (_isPro.value) return
-        val enabled = scriptRepository.scripts.value.filter { it.enabled }
-        val limit = activeScriptLimit
-        if (enabled.size <= limit) return
-        enabled.drop(limit).forEach { scriptRepository.setScriptEnabled(it.id, false) }
-    }
+    /** No scripts are paused by entitlement checks. */
+    fun enforceLimit() = Unit
 }
